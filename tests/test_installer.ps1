@@ -24,6 +24,10 @@ function Shot($name) {
         $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
         [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
         $bmp.Save("$shots\$name.png")
+        # 로그만 볼 수 있을 때도 화면을 확인할 수 있게 작은 JPEG 로 함께 남김
+        $ms = New-Object System.IO.MemoryStream
+        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+        Write-Host "SHOT $name $([Convert]::ToBase64String($ms.ToArray()))"
     } catch { Write-Host "화면 저장 건너뜀: $_" }
 }
 
