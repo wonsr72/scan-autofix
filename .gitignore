@@ -6,6 +6,7 @@ build/
 dist/
 out/
 *.spec
+!installer/*.spec
 __pycache__/
 책스캔_설정.json
 환경점검_결과.txt
