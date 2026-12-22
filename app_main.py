@@ -12,6 +12,7 @@
   책스캔_자동보정.exe 책.pdf --paper A4      → 용지를 A4 로 고정
   책스캔_자동보정.exe --check-only           → 환경 점검만
 """
+import ctypes
 import multiprocessing
 import os
 import sys
@@ -19,7 +20,7 @@ import traceback
 
 import env_check
 
-VERSION = "3.0"
+VERSION = "3.1"
 
 
 def pick_files():
@@ -33,8 +34,7 @@ def pick_files():
         files = filedialog.askopenfilenames(title="보정할 스캔 PDF를 고르세요 (여러 개 가능)",
                                             filetypes=[("PDF 파일", "*.pdf"), ("모든 파일", "*.*")])
         root.destroy()
-        if files:
-            return list(files)
+        return list(files)      # 창을 닫았으면 빈 목록
     except Exception:
         pass
     try:
@@ -42,6 +42,12 @@ def pick_files():
     except EOFError:
         return []
     return [p] if p else []
+
+
+def mark_running():
+    """실행 중임을 설치 프로그램에 알림 (installer/ScanAutoFix.iss 의 AppMutex). 끝나면 저절로 풀림."""
+    if os.name == "nt":
+        ctypes.windll.kernel32.CreateMutexW(None, False, "ScanAutoFix_Converting")
 
 
 def split_args(argv):
@@ -73,6 +79,7 @@ def pause_if_needed(interactive):
 
 def main():
     env_check.setup_console()
+    mark_running()
     argv = sys.argv[1:]
     check_only = "--check-only" in argv
     no_check = "--no-check" in argv
@@ -106,7 +113,6 @@ def main():
         files = pick_files()
     if not files:
         print("선택한 PDF가 없습니다.")
-        pause_if_needed(interactive)
         return 1
     if env.get("workers") and "--workers" not in opts:
         opts += ["--workers", str(env["workers"])]

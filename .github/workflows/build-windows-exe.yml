@@ -43,11 +43,35 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python tests/verify_output.py "$env:RUNNER_TEMP\test_a4_정리.pdf"
 
+      - name: 설치 프로그램 만들기
+        shell: pwsh
+        run: |
+          .build_venv\Scripts\python.exe -m pip install --disable-pip-version-check pystray==0.19.5 pillow
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .build_venv\Scripts\python.exe -m PyInstaller --noconfirm --clean installer/ScanAutoFix.spec
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $ver = [regex]::Match((Get-Content app_main.py -Raw -Encoding utf8), '(?m)^VERSION = "([\d.]+)"').Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=$ver" installer\ScanAutoFix.iss
+          exit $LASTEXITCODE
+
+      - name: 설치 · 실행 · 제거 시험
+        shell: pwsh
+        run: ./tests/test_installer.ps1
+
+      - name: 설치 화면 그림
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: installer-screenshots
+          path: ${{ runner.temp }}/shots/
+          if-no-files-found: ignore
+
       - name: 묶기
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item "책스캔_자동보정.exe" out/
+          Copy-Item "dist/ScanAutoFix_Setup.exe" "out/책스캔_자동보정_설치.exe"
           Copy-Item "사용설명서.md" out/
           Copy-Item "$env:RUNNER_TEMP\test_book_정리.pdf" out/시험결과_B5.pdf
 
