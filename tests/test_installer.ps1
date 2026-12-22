@@ -41,7 +41,10 @@ Check (Test-Path "$app\사용설명서.txt") '사용설명서'
 Check (Test-Path "$app\환경점검_결과.txt") '설치 중 환경 점검 실행'
 Check ((Get-Content "$app\책스캔_설정.json" -Raw -Encoding utf8 | ConvertFrom-Json).ok) '환경 점검 결과 정상'
 Check (Test-Path $desk) '바탕화면 바로가기'
-$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($desk)
+# WScript.Shell 은 영문 Windows 에서 한글 이름 바로가기를 못 읽으므로 영문 이름으로 복사해서 확인
+Copy-Item $desk "$env:RUNNER_TEMP\desk.lnk"
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:RUNNER_TEMP\desk.lnk")
+Write-Host "바로가기 대상: $($lnk.TargetPath)"
 Check ($lnk.TargetPath -eq "$app\ScanAutoFix.exe") '바로가기 대상'
 Check (Test-Path "$menu\책스캔 자동보정.lnk") '시작 메뉴'
 Check ((RunValue) -eq "`"$tray`"") '시작프로그램 등록'
