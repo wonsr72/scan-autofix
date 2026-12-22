@@ -1,0 +1,58 @@
+name: Windows exe 빌드
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # 사용자용 빌드 배치 파일을 실제 Windows 에서 그대로 돌려서 검증
+      - name: exe 만들기 (exe_만들기.bat)
+        shell: cmd
+        run: call "exe_만들기.bat"
+
+      - name: 시험 PDF 만들기
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check pillow numpy opencv-python-headless "pymupdf<2"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tests/gen_test_pdf.py "$env:RUNNER_TEMP\test_book.pdf" 10 190 268
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tests/gen_test_pdf.py "$env:RUNNER_TEMP\test_a4.pdf" 6 200 287
+
+      - name: exe 로 보정 시험 (파이썬 없이 exe 만으로)
+        shell: cmd
+        run: |
+          "dist\ScanAutoFix.exe" "%RUNNER_TEMP%\test_book.pdf" "%RUNNER_TEMP%\test_a4.pdf" --no-pause
+          if errorlevel 1 exit /b 1
+          if not exist "%RUNNER_TEMP%\test_book_정리.pdf" exit /b 1
+          if not exist "%RUNNER_TEMP%\test_a4_정리.pdf" exit /b 1
+
+      - name: 결과 검사 (남은 사다리꼴/기울기)
+        shell: pwsh
+        run: |
+          python tests/verify_output.py "$env:RUNNER_TEMP\test_book_정리.pdf"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tests/verify_output.py "$env:RUNNER_TEMP\test_a4_정리.pdf"
+
+      - name: 묶기
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "책스캔_자동보정.exe" out/
+          Copy-Item "사용설명서.md" out/
+          Copy-Item "$env:RUNNER_TEMP\test_book_정리.pdf" out/시험결과_B5.pdf
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ScanAutoFix-windows
+          path: out/
+          if-no-files-found: error

@@ -1,0 +1,2 @@
+# bat 파일은 UTF-8 + CRLF 그대로 보관
+*.bat -text

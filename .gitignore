@@ -1,0 +1,11 @@
+# 책 스캔 PDF와 결과물은 저장소에 올리지 않음
+*.pdf
+*.exe
+.build_venv/
+build/
+dist/
+out/
+*.spec
+__pycache__/
+책스캔_설정.json
+환경점검_결과.txt
